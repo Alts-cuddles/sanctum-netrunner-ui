@@ -626,6 +626,26 @@ function showScriptsPanel(state) {
     document.getElementById("addScriptBtn")?.addEventListener("click", showAddScriptDialog);
 }
 
+/**
+ * Count installed Self-ICE on an actor. CEMK "Self-ICE" is cyberware (neuralWare), installed into the Neuroport.
+ * Matches item names containing "self ice" / "self-ice" / "selfice" (case-insensitive), only cyberware that is
+ * installed in the actor (CPR system.isInstalledInActor), times its quantity (system.amount) when it has one.
+ */
+function countInstalledSelfIce(actor) {
+    if (!actor?.items) return 0;
+    let count = 0;
+    for (const item of actor.items) {
+        if (item.type !== "cyberware") continue;
+        const name = String(item.name ?? "").toLowerCase();
+        if (!/self[\s-]?ice/.test(name)) continue;
+        const installed = item.system?.isInstalledInActor ?? item.system?.isInstalled;
+        if (installed !== true) continue;
+        const amount = Number(item.system?.amount);
+        count += Number.isFinite(amount) && amount > 0 ? amount : 1;
+    }
+    return count;
+}
+
 function showBreakIcePanel(state) {
     if (state.currentRightPanel === "breakIce") {
         state.currentRightPanel = null;
@@ -636,7 +656,9 @@ function showBreakIcePanel(state) {
     }
     if (!state.targetToken) return ui.notifications.error("❌ Select a target to hack ICE!");
     if (!requireConnectionAndSight(state)) return;
-    state.iceCount = Math.max(1, Math.min(3, state.iceCount || 1));
+    const detectedIce = countInstalledSelfIce(state.targetToken.actor);
+    const autoIce = detectedIce > 0;
+    state.iceCount = autoIce ? Math.max(1, Math.min(3, detectedIce)) : Math.max(1, Math.min(3, state.iceCount || 1));
     const difficulty = 6 + ((state.iceCount - 1) * 2);
     state.currentRightPanel = "breakIce";
     state.activeAction = "breakIce";
@@ -648,7 +670,7 @@ function showBreakIcePanel(state) {
             <div style="display:flex;flex-direction:column;gap:15px;color:#fff;font-size:12px;padding:10px;background:rgba(20,20,40,0.5);border:1px solid rgba(66,211,234,0.3);">
                 <div style="display:flex;align-items:center;justify-content:space-between;">
                     <label style="color:#42d3ea;">Intra-ICE level:</label>
-                    <input type="number" id="iceCountInput" min="1" max="3" value="${state.iceCount}" class="cyberpunk-input" style="width:60px;">
+                    <input type="number" id="iceCountInput" min="1" max="3" value="${state.iceCount}" class="cyberpunk-input" style="width:60px;${autoIce ? "opacity:0.8;" : ""}"${autoIce ? ` readonly title="Detected ${detectedIce} installed Self-ICE on ${escapeHTML(state.targetToken.name)}"` : ""}>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;">
                     <label style="color:#42d3ea;">Bypass difficulty:</label>
@@ -661,6 +683,7 @@ function showBreakIcePanel(state) {
         </div>`;
     const input = document.getElementById("iceCountInput");
     input.addEventListener("input", () => {
+        if (autoIce) return;
         let val = Math.max(1, Math.min(3, parseInt(input.value) || 1));
         input.value = val;
         state.iceCount = val;
@@ -668,7 +691,8 @@ function showBreakIcePanel(state) {
     });
     document.getElementById("attemptBreakIce").addEventListener("click", async () => {
         if (!requireConnectionAndSight(state)) return;
-        const ice = Math.max(1, Math.min(3, parseInt(input.value) || 1));
+        const detectedNow = countInstalledSelfIce(state.targetToken.actor);
+        const ice = detectedNow > 0 ? Math.max(1, Math.min(3, detectedNow)) : Math.max(1, Math.min(3, parseInt(input.value) || 1));
         state.iceCount = ice;
         const diff = 6 + ((ice - 1) * 2);
         updateNetrunnerPenalties(state);
