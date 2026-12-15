@@ -3,9 +3,28 @@
   "title": "Sanctum Netrunner UI",
   "description": "Quick Hack / Netrunner UI for Cyberpunk RED (Edgerunners Mission Kit quickhacking): Connect, Disconnect, ICE bypass and Scripts, with range, line of sight, System Reset, Root and Puppeted support. Foundry V12 and V13.",
   "version": "1.0.0",
-  "authors": [{ "name": "Alts_Cuddles" }],
-  "esmodules": ["scripts/main.js"],
+  "authors": [
+    {
+      "name": "Alts_Cuddles"
+    }
+  ],
+  "esmodules": [
+    "scripts/main.js"
+  ],
   "socket": true,
-  "compatibility": { "minimum": "12", "verified": "13" },
-  "relationships": { "systems": [{ "id": "cyberpunk-red-core", "type": "system" }] }
+  "compatibility": {
+    "minimum": "12",
+    "verified": "13"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "cyberpunk-red-core",
+        "type": "system"
+      }
+    ]
+  },
+  "url": "https://github.com/Alts-cuddles/sanctum-netrunner-ui",
+  "manifest": "https://github.com/Alts-cuddles/sanctum-netrunner-ui/releases/latest/download/module.json",
+  "download": "https://github.com/Alts-cuddles/sanctum-netrunner-ui/releases/download/v1.0.0/sanctum-netrunner-ui-1.0.0.zip"
 }
