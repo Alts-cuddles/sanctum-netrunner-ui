@@ -8,10 +8,9 @@ Module version: 1.0.0 (from Quick Hack UI macro 1.2.0)
 */
 import { MODULE_ID, escapeHTML, rootElement } from "./shared.js";
 import { isWithinRange, hasLineOfSight } from "./geometry.js";
-import { getConnections, isConnected, addConnection, removeConnection } from "./connections.js";
+import { isConnected, addConnection, removeConnection } from "./connections.js";
 import { toggleTargetStatus, ROOT_STATUS, PUPPETED_STATUS, statusImage } from "./statuses.js";
 
-const openWindows = new Map();
 
 const actionDescriptions = {
     connect: "Connection radius to the Neuroport of a target in line of sight within 50m. When connecting, an Interface +1d10 check is made against the target's WILL +1d10. The netrunner connects even if they fail the check, but on failure the target becomes aware of the hack (Netrunners always know about connections). As an action on their turn, the target can try to evict the intruder by making a Concentration check against a new Interface +1d10 check by the Netrunner. On success, they cannot connect to the same target again for 60 minutes.",
@@ -417,10 +416,6 @@ function requireConnectionAndSight(state) {
         ui.notifications.error("❌ Select a target!");
         return false;
     }
-    if (state.targetToken === state.token) {
-        ui.notifications.error("❌ Select another target!");
-        return false;
-    }
     if (!isConnected(state.actor, state.targetToken)) {
         ui.notifications.warn(`❌ Not connected to ${state.targetToken.name}. Connect first.`);
         return false;
@@ -448,15 +443,6 @@ function updateStatusButtons(state, root) {
         btn.classList.toggle("active", active);
         btn.style.opacity = target ? (active ? "1" : "0.75") : "0.5";
         btn.style.boxShadow = active ? "0 0 8px #39ff14" : "none";
-    }
-    const conn = root.querySelector("#connectionDisplay");
-    if (conn) {
-        const list = getConnections(state.actor);
-        const names = list.map(u => {
-            try { return fromUuidSync(u)?.name; } catch { return null; }
-        }).filter(Boolean);
-        conn.textContent = names.length ? names.join(", ") : "None";
-        conn.style.color = target && isConnected(state.actor, target) ? "#39ff14" : "#ff9500";
     }
 }
 
@@ -763,11 +749,6 @@ export async function runQuickHackUI() {
     if (!token) return ui.notifications.error("❌ Select a token!");
     const actor = token.actor;
     if (!actor) return ui.notifications.error("❌ Select a token!");
-    const existing = openWindows.get(token.id);
-    if (existing?.rendered) {
-        existing.bringToTop?.();
-        return existing;
-    }
     const state = {
         token, actor,
         targetToken: null, targetName: "Not selected",
@@ -810,11 +791,7 @@ export async function runQuickHackUI() {
                     <button class="net-action-btn cyberpunk-button" data-action="connect" style="padding:8px;margin-bottom:5px;background:rgba(20,20,40,0.8);border:1px solid #42d3ea;color:#42d3ea;"><i class="fas fa-plug"></i> Connect</button>
                     <button class="net-action-btn cyberpunk-button" data-action="disconnect" style="padding:8px;margin-bottom:5px;background:rgba(20,20,40,0.8);border:1px solid #42d3ea;color:#42d3ea;"><i class="fas fa-unlink"></i> Disconnect</button>
                     <button class="net-action-btn cyberpunk-button" data-action="breakIce" style="padding:8px;margin-bottom:5px;background:rgba(20,20,40,0.8);border:1px solid #ff00ff;color:#ff00ff;"><i class="fas fa-lock-open"></i> Hack</button>
-                    <button class="net-action-btn cyberpunk-button" data-action="script" style="padding:8px;margin-bottom:10px;background:rgba(20,20,40,0.8);border:1px solid #39ff14;color:#39ff14;"><i class="fas fa-code"></i> Script</button>
-                    <div style="margin-bottom:6px;">
-                        <label style="color:#42d3ea;font-size:11px;">Connected:</label>
-                        <div id="connectionDisplay" style="font-weight:bold;color:#ff9500;font-size:11px;word-break:break-word;">None</div>
-                    </div>
+                    <button class="net-action-btn cyberpunk-button" data-action="script" style="padding:8px;background:rgba(20,20,40,0.8);border:1px solid #39ff14;color:#39ff14;"><i class="fas fa-code"></i> Script</button>
                     ${statusButtonHTML(ROOT_STATUS, "Root")}
                     ${statusButtonHTML(PUPPETED_STATUS, "Puppeted")}
                 </div>
@@ -877,7 +854,6 @@ export async function runQuickHackUI() {
             html.find('[data-action="connect"]').on("click", async () => {
                 updateTargetInfo(state);
                 if (!state.targetToken) return ui.notifications.error("❌ Select a target!");
-                if (state.targetToken === token) return ui.notifications.error("❌ Select another target!");
                 if (!isWithinRange(token, state.targetToken)) {
                     return ui.notifications.warn(`❌ ${state.targetToken.name} is out of range (more than 50 m).`);
                 }
@@ -922,25 +898,23 @@ export async function runQuickHackUI() {
             const previousClose = dialog.options.close;
             dialog.options.close = (...args) => {
                 canvasView?.removeEventListener("click", onCanvasClick);
-                openWindows.delete(token.id);
-                openStates.delete(token.id);
+                openStates.delete(state);
                 if (typeof previousClose === "function") return previousClose.apply(dialog.options, args);
             };
         }
     }, { width: 600, height: 450, resizable: true, classes: ["cyberpunk-dialog"] }).render(true);
-    openWindows.set(token.id, dialog);
     state.dialog = dialog;
-    openStates.set(token.id, state);
+    openStates.add(state);
     return dialog;
 }
 
-const openStates = new Map();
+const openStates = new Set();
 
 /** Refresh any open Netrunner UI windows (target, connections, Root/Puppeted buttons). */
 export function refreshOpenWindows() {
-    for (const [id, state] of openStates) {
-        if (!openWindows.get(id)?.rendered) {
-            openStates.delete(id);
+    for (const state of openStates) {
+        if (!state.dialog?.rendered) {
+            openStates.delete(state);
             continue;
         }
         try { state.refresh?.(); } catch (err) { console.warn(MODULE_ID, err); }
