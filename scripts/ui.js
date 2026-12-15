@@ -654,8 +654,8 @@ function hasInstalledNeuroport(actor) {
     if (!actor?.items) return false;
     for (const item of actor.items) {
         if (item.type !== "cyberware") continue;
-        const name = String(item.name ?? "").trim().toLowerCase();
-        if (name !== "neuroport" && name !== "neuroport (free)") continue;
+        const name = String(item.name ?? "").toLowerCase();
+        if (!name.includes("neuroport") && !name.includes("neuro port")) continue;
         const installed = item.system?.isInstalledInActor ?? item.system?.isInstalled;
         if (installed === true) return true;
     }
