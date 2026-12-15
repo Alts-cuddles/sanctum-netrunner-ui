@@ -646,6 +646,22 @@ function countInstalledSelfIce(actor) {
     return count;
 }
 
+/**
+ * True if the actor has an installed Neuroport. CEMK items "Neuroport" and "Neuroport (Free)" are cyberware (neuralWare).
+ * Neuroport options (Cyberdeck Port, Shard Slots, Biomonitor) are not the Neuroport itself, and a Neural Link does not count.
+ */
+function hasInstalledNeuroport(actor) {
+    if (!actor?.items) return false;
+    for (const item of actor.items) {
+        if (item.type !== "cyberware") continue;
+        const name = String(item.name ?? "").trim().toLowerCase();
+        if (name !== "neuroport" && name !== "neuroport (free)") continue;
+        const installed = item.system?.isInstalledInActor ?? item.system?.isInstalled;
+        if (installed === true) return true;
+    }
+    return false;
+}
+
 function showBreakIcePanel(state) {
     if (state.currentRightPanel === "breakIce") {
         state.currentRightPanel = null;
@@ -878,6 +894,9 @@ export async function runQuickHackUI() {
             html.find('[data-action="connect"]').on("click", async () => {
                 updateTargetInfo(state);
                 if (!state.targetToken) return ui.notifications.error("❌ Select a target!");
+                if (!hasInstalledNeuroport(state.targetToken.actor)) {
+                    return ui.notifications.warn(`❌ ${state.targetToken.name} has no installed Neuroport and cannot be connected to.`);
+                }
                 if (!isWithinRange(token, state.targetToken)) {
                     return ui.notifications.warn(`❌ ${state.targetToken.name} is out of range (more than 50 m).`);
                 }
