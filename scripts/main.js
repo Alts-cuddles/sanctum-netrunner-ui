@@ -2,6 +2,7 @@ import { DEFAULT_ROOT_IMG, DEFAULT_PUPPETED_IMG, registerStatuses, registerSocke
 import { registerRangeHook, scheduleRangeCheck } from "./connections.js";
 import { registerChatHooks } from "./chat.js";
 import { runQuickHackUI, refreshOpenWindows } from "./ui.js";
+import { MODULE_ID } from "./shared.js";
 
 
 function registerSettings() {
@@ -42,7 +43,7 @@ function registerSettings() {
 const api = {
     open: () => runQuickHackUI(),
     refresh: () => refreshOpenWindows(),
-    version: "1.0.0"
+    version: "1.0.1"
 };
 
 Hooks.once("init", () => {
