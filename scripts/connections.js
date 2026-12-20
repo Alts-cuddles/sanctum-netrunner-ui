@@ -41,11 +41,11 @@ export async function removeConnection(actor, targetToken) {
     return true;
 }
 
-function notice(actor, targetName, reason) {
+function notice(actor, targetName) {
     return ChatMessage.create({
-        content: `<div class="cyberpunk-card" style="background:linear-gradient(135deg,#0a0a0a,#1a1a2e);border:1px solid #ff073a;padding:10px;text-align:center;">
-            <div style="color:#ff073a;font-size:13px;">${escapeHTML(actor.name)} disconnected from ${escapeHTML(targetName)}</div>
-            <div style="font-size:11px;color:#fff;margin-top:4px;">${escapeHTML(reason)}</div>
+        content: `<div class="cyberpunk-card" style="background:linear-gradient(135deg,#0a0a0a,#1a1a2e);border:1px solid #39ff14;padding:15px;text-align:center;">
+            <div style="color:#39ff14;font-size:14px;">Disconnected from ${escapeHTML(targetName)}</div>
+            <div style="font-size:18px;font-weight:bold;color:#39ff14;margin-top:8px;">✅ Forcefully ejected</div>
         </div>`,
         speaker: ChatMessage.getSpeaker({ actor })
     });
@@ -92,7 +92,7 @@ export async function checkRanges() {
                 }
                 if (dropped.length) {
                     await actor.setFlag(FLAG_SCOPE, CONNECTIONS_FLAG, keep);
-                    for (const name of dropped) await notice(actor, name, "Out of range (more than 50 m).");
+                    for (const name of dropped) await notice(actor, name);
                 }
             }
         } while (again);

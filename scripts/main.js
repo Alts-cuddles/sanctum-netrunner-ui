@@ -43,7 +43,7 @@ function registerSettings() {
 const api = {
     open: () => runQuickHackUI(),
     refresh: () => refreshOpenWindows(),
-    version: "1.0.1"
+    version: "1.0.2"
 };
 
 Hooks.once("init", () => {
